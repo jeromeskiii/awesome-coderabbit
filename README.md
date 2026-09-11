@@ -23,7 +23,7 @@ This curated list covers the best resources, tutorials, and community content re
 - [Documentation](https://docs.coderabbit.ai) - Comprehensive docs covering all aspects of CodeRabbit.
 - [Blog](https://www.coderabbit.ai/blog) - Official blog featuring updates, tutorials, and best practices.
 - [FAQ](https://www.coderabbit.ai/faq) - Frequently asked questions about CodeRabbit.
-- [GitHub Repository](https://github.com/coderabbitai/ai-pr-reviewer) - Official AI PR Reviewer repository.
+- [GitHub Marketplace](https://github.com/marketplace/coderabbitai) - Official CodeRabbit GitHub App listing.
 - [LinkedIn](https://www.linkedin.com/company/coderabbitai/) - Official LinkedIn presence.
 - [Twitter](https://x.com/coderabbitai) - Official Twitter/X account.
 - [YouTube Channel](https://www.youtube.com/@CodeRabbitAI) - Official YouTube channel with tutorials and updates.
