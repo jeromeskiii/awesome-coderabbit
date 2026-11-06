@@ -98,6 +98,24 @@ copyable policy examples for common engineering risks, multi-tenant SaaS,
 fintech, and health tech. It explains how to select, adapt, and safely introduce
 individual checks without replacing existing repository configuration.
 
+## Validate configurations
+
+Install the development dependencies and validate every published configuration
+before submitting a change:
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+python3 scripts/validate_configs.py
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Validation checks YAML syntax, the local schema, unknown nested keys, and
+duplicate custom-check or finishing-touch names. GitHub Actions runs the same
+checks for pushes and pull requests. These checks do not prove behavior in the
+hosted CodeRabbit service, organization-level settings, or downstream
+repositories; test representative configurations in a real consumer repository
+before enabling merge-blocking behavior.
+
 
 ## Integration Guides
 

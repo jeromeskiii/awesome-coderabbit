@@ -9,5 +9,7 @@ Please follow these guidelines:
 3. Provide a brief description of the resource.
 4. Check for duplicates before submitting.
 5. Submit a pull request with your changes.
+6. Run `python scripts/validate_configs.py` and
+   `python -m unittest discover -s tests -p 'test_*.py'` before submitting.
 
 Thank you for your contributions. You're awesome 🙏
