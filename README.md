@@ -87,8 +87,8 @@ configs/
 ├── javascript/   # JavaScript project configurations
 ├── typescript/   # TypeScript project configurations
 ├── python/       # Python project configurations
-├── go/          # Go project configurations
-└── multi-language/ # Full-stack project configurations
+├── go/           # Go project configurations
+└── fullstack/    # Full-stack project configurations
 ```
 
 ## Pre-Merge Check Packs
@@ -109,12 +109,24 @@ python3 scripts/validate_configs.py
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-Validation checks YAML syntax, the local schema, unknown nested keys, and
-duplicate custom-check or finishing-touch names. GitHub Actions runs the same
-checks for pushes and pull requests. These checks do not prove behavior in the
-hosted CodeRabbit service, organization-level settings, or downstream
-repositories; test representative configurations in a real consumer repository
-before enabling merge-blocking behavior.
+Validation checks YAML syntax, the local schema, unknown nested keys, duplicate
+custom-check or finishing-touch names, duplicate path instructions, and
+ambiguous path globs. GitHub Actions runs the same checks for pushes and pull
+requests. The published corpus currently contains 71 configurations and must
+validate with zero errors. These checks do not prove behavior in the hosted
+CodeRabbit service, organization-level settings, or downstream repositories;
+test representative configurations in a real consumer repository before
+enabling merge-blocking behavior.
+
+### Remaining risks
+
+- Configuration validation does not execute CodeRabbit or any configured review
+  provider, so provider availability and hosted-service behavior remain
+  unverified locally.
+- The glob checks reject ambiguous forms such as `**.ts` and `**/**`; use an
+  explicit recursive form such as `**/*.ts` when adding a path instruction.
+- Schema compatibility is checked against the vendored `schema.v2.json`; a
+  hosted schema change still requires a separate compatibility review.
 
 
 ## Integration Guides
