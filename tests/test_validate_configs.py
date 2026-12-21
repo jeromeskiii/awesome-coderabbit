@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -58,6 +59,25 @@ class ConfigValidationTests(unittest.TestCase):
                 with self.subTest(section=section, entries=entries):
                     config = {"reviews": {section: {key: entries}}}
                     self.assertEqual(MODULE.find_duplicate_names(config), [])
+
+    def test_duplicate_yaml_keys_are_rejected(self):
+        schema = json.loads((ROOT / "schema.v2.json").read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = root / "configs" / "dup.yaml"
+            config.parent.mkdir()
+            config.write_text("language: en-US\nlanguage: de-DE\n", encoding="utf-8")
+            errors = MODULE.validate_config(config, schema, root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("dup.yaml", errors[0])
+        self.assertIn("duplicate YAML key 'language'", errors[0])
+
+    def test_yaml_merge_keys_are_still_supported(self):
+        loaded = MODULE.yaml.load(
+            "defaults: &defaults\n  enabled: true\nreviews:\n  <<: *defaults\n",
+            Loader=MODULE.UniqueKeyLoader,
+        )
+        self.assertEqual(loaded["reviews"], {"enabled": True})
 
 
 if __name__ == "__main__":

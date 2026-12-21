@@ -16,6 +16,35 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class DuplicateKeyError(ValueError):
+    """Raised when a YAML mapping declares the same key more than once."""
+
+
+class UniqueKeyLoader(yaml.SafeLoader):
+    """SafeLoader that rejects duplicate mapping keys instead of keeping the last one."""
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+        self.flatten_mapping(node)
+        mapping: dict[Any, Any] = {}
+        for key_node, value_node in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                duplicate = key in mapping
+            except TypeError as error:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping",
+                    node.start_mark,
+                    f"found unhashable key ({error})",
+                    key_node.start_mark,
+                ) from error
+            if duplicate:
+                raise DuplicateKeyError(
+                    f"duplicate YAML key {key!r} at line {key_node.start_mark.line + 1}"
+                )
+            mapping[key] = self.construct_object(value_node, deep=deep)
+        return mapping
+
+
 def _schema_for_value(schema: dict[str, Any], value: Any) -> dict[str, Any]:
     options = schema.get("anyOf")
     if not isinstance(options, list):
@@ -116,7 +145,7 @@ def validate_config(path: Path, schema: dict[str, Any], root: Path) -> list[str]
     errors: list[str] = []
     relative = path.relative_to(root)
     try:
-        value = yaml.safe_load(path.read_text())
+        value = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
     except Exception as error:  # pragma: no cover - parser-specific diagnostics
         return [f"{relative}: YAML parse failed: {error}"]
     if not isinstance(value, dict):

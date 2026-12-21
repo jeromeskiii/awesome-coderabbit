@@ -189,9 +189,6 @@ reviews:
       # Enable GitHub Checks | Enable integration, defaults to true | Enable GitHub Checks integration.
       # default: true
       enabled: true
-      # Time in milliseconds to wait for all GitHub Checks to conclude. >= 0 and <= 300000
-      # default: 90000
-      timeout_ms: 90000
 
     # LanguageTool is a style and grammar checker for 30+ languages.
     languagetool:

@@ -106,17 +106,19 @@ before submitting a change:
 ```bash
 python3 -m pip install -r requirements-dev.txt
 python3 scripts/validate_configs.py
+python3 -m ruff check scripts tests
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-Validation checks YAML syntax, the local schema, unknown nested keys, duplicate
-custom-check or finishing-touch names, duplicate path instructions, and
-ambiguous path globs. GitHub Actions runs the same checks for pushes and pull
-requests. The published corpus currently contains 71 configurations and must
-validate with zero errors. These checks do not prove behavior in the hosted
-CodeRabbit service, organization-level settings, or downstream repositories;
-test representative configurations in a real consumer repository before
-enabling merge-blocking behavior.
+Validation checks YAML syntax (including duplicate mapping keys), the local
+schema, unknown nested keys, duplicate custom-check or finishing-touch names,
+duplicate path instructions, and ambiguous path globs. GitHub Actions runs the
+same checks and Ruff lint for pushes and pull requests. The published corpus
+currently contains 71 configurations and must validate with zero errors. These
+checks do not prove behavior in the hosted CodeRabbit service,
+organization-level settings, or downstream repositories; test representative
+configurations in a real consumer repository before enabling merge-blocking
+behavior.
 
 ### Remaining risks
 
@@ -127,6 +129,21 @@ enabling merge-blocking behavior.
   explicit recursive form such as `**/*.ts` when adding a path instruction.
 - Schema compatibility is checked against the vendored `schema.v2.json`; a
   hosted schema change still requires a separate compatibility review.
+  `scripts/check_schema_freshness.py` compares the vendored file with the hosted
+  schema URL and runs weekly in the `Schema freshness` workflow (or on demand
+  via `workflow_dispatch`), failing with a drift report when upstream changes.
+  Run it locally with `python3 scripts/check_schema_freshness.py` (exit `0`
+  match, `1` drift, `2` error).
+- `reviews.request_changes_workflow` (39 configs) and `code_generation.docstrings`
+  (5 configs) are deprecated in the current hosted schema but still validate.
+  Severity: low. Not fixed because migrating changes example behavior
+  (`request_changes_workflow` aliases `reviews.auto_approvals.enabled`) and
+  deserves its own reviewed change. Follow-up: migrate or remove them.
+- The offline verifiers `scripts/verify_context_boundary.py` and
+  `scripts/verify_agent_harness.py` (see `scripts/context-boundary.md` and
+  `scripts/agent-harness.md`) have unit tests in CI, but the live agent-harness
+  run needs CLI credentials and stays manual. Severity: low. Follow-up: a
+  scheduled job once credentials handling is agreed.
 
 
 ## Integration Guides

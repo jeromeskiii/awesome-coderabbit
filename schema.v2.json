@@ -80,6 +80,7 @@
 				"uk",
 				"zh-CN",
 				"zh",
+				"zh-TW",
 				"crh-UA",
 				"crh",
 				"cs-CZ",
@@ -179,8 +180,9 @@
 				"Turkish",
 				"Ukrainian",
 				"Ukrainian",
-				"Chinese",
-				"Chinese",
+				"Simplified Chinese",
+				"Simplified Chinese",
+				"Traditional Chinese",
 				"Crimean Tatar",
 				"Crimean Tatar",
 				"Czech",
@@ -232,18 +234,147 @@
 		},
 		"reviews": {
 			"default": {},
-			"description": "Settings related to reviews.",
 			"type": "object",
 			"properties": {
 				"profile": {
 					"default": "chill",
-					"description": "Set the review profile: `chill` for lighter feedback, `assertive` for more feedback (which may feel nitpicky).",
+					"description": "Set the review profile: quiet for only the most important feedback, chill for balanced feedback, assertive for more feedback (which may feel nitpicky).",
 					"type": "string",
-					"enum": ["chill", "assertive"]
+					"enum": [
+						"quiet",
+						"chill",
+						"assertive"
+					]
+				},
+				"auto_approvals": {
+					"default": {},
+					"description": "Automatic approvals | Control automatic approval, optional risk limits, and overrides for teams or paths. Limits and disabled overrides apply to approve and resolve commands too. Missing, failed, disabled or stale required assessments withhold approval.",
+					"type": "object",
+					"properties": {
+						"enabled": {
+							"default": false,
+							"description": "Automatic approvals | Request changes for blocking findings. Automatically approve when required threads are resolved, the latest commit is reviewed, pre-merge checks pass, and configured risk limits are satisfied. In GitLab, required discussions must be resolved.",
+							"type": "boolean"
+						},
+						"min_blocking_severity": {
+							"description": "Minimum blocking severity | Set the lowest finding severity that can block automatic approval. Lower-severity findings remain visible as advisory feedback. Enable automatic approvals to use this setting. Leave it unset to keep the default blocking behavior. Required pre-merge checks, provider discussion rules, and approval risk limits still apply. In Perforce, only published inline findings count toward this threshold.",
+							"type": "string",
+							"enum": [
+								"major",
+								"critical"
+							]
+						},
+						"approve_on_skipped_review": {
+							"default": false,
+							"description": "Approve skipped reviews | When automatic approvals are enabled, allow approval when the entire review is intentionally skipped, such as for a draft pull request or a file limit. Errors and cancelled reviews are excluded. Existing findings, pre-merge checks and configured risk limits still apply.",
+							"type": "boolean"
+						},
+						"max_merge_risk": {
+							"description": "Maximum merge risk for approval | Highest inclusive merge risk that permits approval. Omitted limits can be inherited; merge risk is unrestricted only when no configuration source sets a limit. A configured limit requires an assessment covering the current commit.",
+							"type": "string",
+							"enum": [
+								"minimal",
+								"low",
+								"moderate",
+								"high",
+								"critical"
+							]
+						},
+						"allow_author_approval": {
+							"default": true,
+							"description": "Allow author approval commands | Allow pull request authors to use top-level @coderabbitai approve and @coderabbitai resolve commands on their own pull requests. When disabled, another reviewer must run them. The pull request's branch configuration cannot re-enable this permission. Commands still honor approval risk limits. This does not require human review or change automatic approvals after normal review requirements pass.",
+							"type": "boolean"
+						},
+						"max_security_risk": {
+							"description": "Maximum security risk for approval | Highest inclusive security architecture risk that permits approval. Security risk assessments require the Advanced plan or above. Omitted limits can be inherited; security risk is unrestricted only when no configuration source sets a limit. This is separate from Security finding severity. A configured limit requires an assessment covering the current commit.",
+							"type": "string",
+							"enum": [
+								"minimal",
+								"low",
+								"moderate",
+								"high",
+								"critical"
+							]
+						},
+						"overrides": {
+							"description": "Overrides | Disable approvals or override risk limits by author team, changed paths, or both. When teams and paths are set, both must match. A matching file applies the override to the whole pull request. Any matching disabled override withholds approval. Otherwise, the strictest explicitly configured value wins for each limit; omitted values inherit the global limit. At most 15 distinct teams may be checked. Unavailable required team membership or changed-file evidence withholds approval.",
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"enabled": {
+										"description": "Automatic approvals | Set to false to withhold approval for matching pull requests, regardless of risk. Omit to use the global setting. Any matching disabled override wins. Review comments and requests for changes continue normally; overrides cannot turn on a globally disabled workflow.",
+										"type": "boolean",
+										"const": false
+									},
+									"teams": {
+										"description": "Teams | Apply this override when the pull request author belongs to any listed GitHub team. Use organization/team-slug.",
+										"minItems": 1,
+										"maxItems": 15,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[A-Za-z0-9][A-Za-z0-9-]*\\/[A-Za-z0-9][A-Za-z0-9-]*$"
+										}
+									},
+									"paths": {
+										"description": "Paths | Apply this override when any changed file matches these repository-relative globs. Uses the same glob syntax as `path_filters`, including ! exclusions. Renames match both old and new paths. When teams and paths are set, both must match. Omit to match all paths.",
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"minLength": 1
+										}
+									},
+									"max_merge_risk": {
+										"description": "Maximum merge risk for approval | Override the global merge-risk limit for matching pull requests. Omit to inherit the global limit.",
+										"type": "string",
+										"enum": [
+											"minimal",
+											"low",
+											"moderate",
+											"high",
+											"critical"
+										]
+									},
+									"max_security_risk": {
+										"description": "Maximum security risk for approval | Override the global security-risk limit for matching pull requests. Omit to inherit the global limit. Security risk assessments require the Advanced plan or above.",
+										"type": "string",
+										"enum": [
+											"minimal",
+											"low",
+											"moderate",
+											"high",
+											"critical"
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"additionalProperties": false
+				},
+				"merge_risk_instructions": {
+					"description": "Merge Risk Instructions | Describe what makes a pull request more or less risky to merge in this codebase. CodeRabbit uses this when rating merge risk, which `auto_approvals.max_merge_risk` can limit for automatic approval. Up to 32000 characters. Example: `Database migrations and billing changes are high risk. Docs-only and test-only changes are low risk.`",
+					"type": "string",
+					"maxLength": 32000
+				},
+				"security_risk_instructions": {
+					"description": "Security Risk Instructions | Describe facts about your system that affect security risk, such as which services are internet-facing, where tenant isolation is enforced, or which controls protect a path. CodeRabbit uses this when rating security architecture risk, which `auto_approvals.max_security_risk` can limit for automatic approval. Security risk assessments require the Advanced plan or above. Unlike Security scan context, which guides security findings in reviews and scans, this only affects the risk rating. Up to 3000 characters. Example: `The admin service is reachable only over the corporate VPN. Changes to tenant isolation in packages/tenancy are high risk.`",
+					"type": "string",
+					"maxLength": 3000
 				},
 				"request_changes_workflow": {
-					"default": false,
-					"description": "Automatically approve once CodeRabbit’s comments are resolved and no pre-merge checks are failing. Note: In GitLab, all discussions must be resolved.",
+					"description": "Legacy alias for reviews.auto_approvals.enabled.",
+					"deprecated": true,
+					"x-undocumented": true,
+					"type": "boolean"
+				},
+				"allow_author_approval": {
+					"description": "Legacy alias for reviews.auto_approvals.allow_author_approval.",
+					"deprecated": true,
+					"x-undocumented": true,
 					"type": "boolean"
 				},
 				"high_level_summary": {
@@ -281,19 +412,29 @@
 					"description": "Post review status messages (e.g., when a review is skipped) in the walkthrough summary comment.",
 					"type": "boolean"
 				},
+				"review_info": {
+					"default": true,
+					"description": "Post review information such as the configuration used, reviewed commits, and skipped files.",
+					"type": "boolean"
+				},
 				"review_details": {
 					"default": false,
 					"description": "Post review details (ignored files, extra context used, suppressed comments, etc.).",
 					"type": "boolean"
 				},
+				"review_progress": {
+					"default": true,
+					"description": "On GitHub with CodeRabbit Cloud, report each review as a check run named `CodeRabbit` that shows the review's progress and outcome. When disabled, CodeRabbit posts the `CodeRabbit` commit status instead, if `commit_status` is enabled. GitLab, Azure DevOps, Bitbucket, and self-hosted CodeRabbit use the commit status.",
+					"type": "boolean"
+				},
 				"commit_status": {
 					"default": true,
-					"description": "Set the commit status to 'pending' when the review is in progress and 'success' when it is complete.",
+					"description": "Post a commit status named `CodeRabbit` on the pull request's latest commit. It is pending while CodeRabbit reviews and turns successful when the review ends, including when it is skipped or rate limited. Used on GitLab, Azure DevOps, Bitbucket, and self-hosted CodeRabbit, and on GitHub when `review_progress` is disabled. Require it in branch protection to keep pull requests from merging while a review is in progress.",
 					"type": "boolean"
 				},
 				"fail_commit_status": {
 					"default": false,
-					"description": "Set the commit status to 'failure' when the PR cannot be reviewed by CodeRabbit for any reason.",
+					"description": "Report a review that stops because of an error as failed, so a required `CodeRabbit` check blocks merging. When disabled, the GitHub check run ends as neutral and the commit status ends as successful, with the error in its description. Rate-limited reviews never fail.",
 					"type": "boolean"
 				},
 				"collapse_walkthrough": {
@@ -353,12 +494,16 @@
 								"description": "Instructions for the label. Example: Apply when the PR contains changes to React components."
 							}
 						},
-						"required": ["label", "instructions"]
+						"required": [
+							"label",
+							"instructions"
+						],
+						"additionalProperties": false
 					}
 				},
 				"mutually_exclusive_groups": {
 					"default": {},
-					"description": "Mutually Exclusive Groups | Define labels that should not coexist. Example: { risk: ['critical', 'high', 'medium', 'low'] }.",
+					"description": "Mutually Exclusive Groups | Define labels that should not coexist. Example: `{ risk: ['critical', 'high', 'medium', 'low'] }`.",
 					"type": "object",
 					"propertyNames": {
 						"type": "string",
@@ -388,6 +533,11 @@
 					"description": "Automatically assign the suggested reviewers to the PR.",
 					"type": "boolean"
 				},
+				"auto_assign_reviewers_on_drafts": {
+					"default": true,
+					"description": "Assign suggested reviewers on draft pull requests. When false, reviewers are assigned once the pull request is marked ready. Requires `auto_assign_reviewers: true`.",
+					"type": "boolean"
+				},
 				"suggested_reviewers_instructions": {
 					"default": [],
 					"description": "Reviewer Instructions | Map reviewers (users or team) to PR scenarios where they should be assigned. When empty, suggestions rely on prior PRs. Team handles are supported only on GitHub.",
@@ -410,10 +560,16 @@
 											"default": "user",
 											"description": "Whether the reviewer is an individual user or a team/group.",
 											"type": "string",
-											"enum": ["user", "group"]
+											"enum": [
+												"user",
+												"group"
+											]
 										}
 									},
-									"required": ["handle"]
+									"required": [
+										"handle"
+									],
+									"additionalProperties": false
 								},
 								"description": "List of reviewers to assign when the PR matches the instructions below. Each entry pairs a handle (username or team slug) with its type (user or group)."
 							},
@@ -424,7 +580,11 @@
 								"description": "Instructions for when to assign these reviewers. Example: Assign when the PR contains Windows registry changes."
 							}
 						},
-						"required": ["reviewers", "instructions"]
+						"required": [
+							"reviewers",
+							"instructions"
+						],
+						"additionalProperties": false
 					}
 				},
 				"in_progress_fortune": {
@@ -433,13 +593,13 @@
 					"type": "boolean"
 				},
 				"poem": {
-					"default": true,
+					"default": false,
 					"description": "Generate a poem in the walkthrough comment.",
 					"type": "boolean"
 				},
 				"enable_prompt_for_ai_agents": {
 					"default": true,
-					"description": "Prompt for AI Agents | Include the '🤖 Prompt for AI Agents' section in inline review comments to provide codegen instructions for AI agents.",
+					"description": "Prompt for Coding Agents | Include the '🤖 Prompt for Coding Agents' section in inline review comments to provide codegen instructions for AI agents.",
 					"type": "boolean"
 				},
 				"path_filters": {
@@ -467,7 +627,11 @@
 								"description": "Additional review guidance for matching paths."
 							}
 						},
-						"required": ["path", "instructions"]
+						"required": [
+							"path",
+							"instructions"
+						],
+						"additionalProperties": false
 					}
 				},
 				"abort_on_close": {
@@ -481,7 +645,7 @@
 					"type": "boolean"
 				},
 				"slop_detection": {
-					"description": "Anti-Slop | Settings for detecting and managing spam or low-quality PRs. Only for public repos, only for GitHub as of now.",
+					"description": "Anti-Slop | Settings for detecting and managing spam or low-quality PRs on GitHub. Available for public repositories on all plans and private repositories on the Essentials plan and above.",
 					"default": {},
 					"type": "object",
 					"properties": {
@@ -490,12 +654,18 @@
 							"description": "Enable or disable slop and low-quality PR detection.",
 							"type": "boolean"
 						},
+						"include_all_authors": {
+							"default": false,
+							"description": "Run slop detection for all PR authors, including collaborators, contributors, organization members, and repository owners.",
+							"type": "boolean"
+						},
 						"label": {
 							"description": "Label to apply to the PR when it is classified as slop. Example: slop",
 							"type": "string",
 							"minLength": 1
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"auto_review": {
 					"default": {},
@@ -518,7 +688,7 @@
 						},
 						"auto_pause_after_reviewed_commits": {
 							"default": 5,
-							"description": "Auto Pause After Reviewed Commits | Pause automatic reviews after this many reviewed commits since the last pause. Set to 0 to disable.",
+							"description": "Auto Pause After Reviewed Commits | Pause automatic reviews after this many reviewed pushes since the last pause. Each reviewed push counts once, however many commits it contains. Re-reviews of the same push don't count, and neither do pushes that contain only merge commits, such as merging the base branch into the pull request. Set to 0 to disable.",
 							"type": "integer",
 							"minimum": 0,
 							"maximum": 9007199254740991
@@ -533,7 +703,7 @@
 						},
 						"labels": {
 							"default": [],
-							"description": "Labels that control which PRs are reviewed. Labels starting with '!' are negative matches. Examples: ['bug', 'feature'] reviews PRs with either label. ['!wip'] reviews all PRs except those labeled 'wip'. ['bug', '!wip'] reviews PRs labeled 'bug' but not 'wip'. This setting also triggers a review when `enabled` is false.",
+							"description": "Labels that control which PRs are reviewed. Labels starting with '!' are negative matches. Examples: ['bug', 'feature'] reviews PRs with either label. ['!wip'] reviews all PRs except those labeled 'wip' when automatic reviews are enabled. ['bug', '!wip'] reviews PRs labeled 'bug' but not 'wip'. When `enabled` is false, a positive label match (for example ['review-ready']) triggers a review; negative-only labels such as ['!wip'] remain exclusion filters and do not opt PRs in by themselves.",
 							"type": "array",
 							"items": {
 								"type": "string"
@@ -560,23 +730,27 @@
 								"type": "string"
 							}
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"finishing_touches": {
 					"default": {},
 					"type": "object",
 					"properties": {
 						"docstrings": {
-							"description": "Docstrings | Configure docstring generation.",
+							"description": "Docstrings | Deprecated. This setting has no effect: docstring generation has been retired.",
+							"deprecated": true,
+							"x-undocumented": true,
 							"default": {},
 							"type": "object",
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Docstrings | Enable the docstrings finishing touch (trigger via the 📝 Generate docstrings checkbox or `@coderabbitai generate docstrings`). CodeRabbit generates or improves docstrings for functions changed in the PR and opens a follow-up PR containing the docstring edits.",
+									"description": "Docstrings | Deprecated. This setting has no effect: docstring generation has been retired.",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"unit_tests": {
 							"description": "Unit Tests | Configure unit test generation.",
@@ -588,7 +762,8 @@
 									"description": "Unit Tests | Generate unit tests for changes in PRs.",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"simplify": {
 							"description": "Simplify | Configure code simplification.",
@@ -600,12 +775,52 @@
 									"description": "Simplify | Enable the simplify finishing touch (trigger via the ✨ Simplify code checkbox). CodeRabbit reviews changed code for reuse, quality, and efficiency, then applies targeted improvements.",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
+						},
+						"autofix": {
+							"description": "Fix comments | Configure the Fix comments finishing touch.",
+							"default": {},
+							"type": "object",
+							"properties": {
+								"enabled": {
+									"default": true,
+									"description": "Fix comments | Enable the Fix comments finishing touch (trigger via the 🪄 Fix comments checkbox under review comments or the `@coderabbitai fix comments` command). When disabled, the Fix comments checkboxes are hidden, the command is removed from help, and CodeRabbit declines one-off repair requests using `@coderabbitai fix comments` or the compatibility aliases `fix-comments`, `fix`, `autofix`, `auto-fix`, and `auto fix`, with or without `stacked pr`.",
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
+						},
+						"fix_ci": {
+							"description": "Fix Failing CI | Configure the CI fixer.",
+							"default": {},
+							"type": "object",
+							"properties": {
+								"enabled": {
+									"default": true,
+									"description": "Fix Failing CI | Enable the fix-ci finishing touch on GitHub and Azure DevOps; requires a Team plan. When CI failures are attributed to the current pull request, Finishing Touches offers the delivery modes supported by the repository. Where both modes are available, it offers mutually exclusive stacked-pull-request and direct-commit options; where stacked-pull-request delivery is unavailable but direct commits are supported, it offers direct commit only. The `@coderabbitai fix-ci` command requests a stacked pull request by default, but commits in place on a CodeRabbit-authored pull request to avoid creating another stacked pull request. Use `@coderabbitai fix-ci commit` to request a direct commit. When disabled, both commands are removed from help and CodeRabbit declines fix-ci requests.",
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
+						},
+						"resolve_merge_conflict": {
+							"description": "Resolve Merge Conflicts | Configure the merge-conflict resolver.",
+							"default": {},
+							"type": "object",
+							"properties": {
+								"enabled": {
+									"default": true,
+									"description": "Resolve Merge Conflicts | Enable the merge-conflict resolver (trigger via `@coderabbitai resolve merge conflict`). CodeRabbit analyzes the intent behind both sides of a conflict and commits a resolution to your branch. When disabled, the command is removed from help and CodeRabbit declines resolution requests. Available on GitHub and GitLab; requires a Team plan.",
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
 						},
 						"custom": {
 							"default": [],
-							"description": "Custom Recipes | Define up to 5 custom finishing touch recipes. Trigger a recipe with `@coderabbitai run <recipe name>`.",
-							"maxItems": 5,
+							"description": "Custom Recipes | Define custom finishing touch recipes up to your plan limit. Trigger a recipe with `@coderabbitai run <recipe name>`.",
+							"maxItems": 20,
 							"type": "array",
 							"items": {
 								"type": "object",
@@ -629,10 +844,12 @@
 										"minLength": 1,
 										"maxLength": 10000
 									}
-								}
+								},
+								"additionalProperties": false
 							}
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"pre_merge_checks": {
 					"default": {},
@@ -640,11 +857,13 @@
 					"properties": {
 						"override_requested_reviewers_only": {
 							"default": false,
-							"description": "Override Requested Reviewers Only | When enabled, only requested reviewers (and not the pull request author) can override/ignore failing pre-merge checks.",
+							"description": "Override Requested Reviewers Only | When enabled, the pull request author cannot override/ignore failing pre-merge checks. Eligible actors are individually requested reviewers and, on GitHub, members of requested reviewer teams or submitted reviewers whose author association is OWNER, MEMBER, or COLLABORATOR.",
 							"type": "boolean"
 						},
 						"docstrings": {
-							"description": "Docstring Coverage | Check that docstring coverage meets the configured threshold.",
+							"description": "Docstring Coverage | Deprecated. This setting has no effect: the Docstring Coverage pre-merge check has been retired.",
+							"deprecated": true,
+							"x-undocumented": true,
 							"default": {},
 							"type": "object",
 							"properties": {
@@ -652,7 +871,11 @@
 									"default": "warning",
 									"description": "Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR until the check passes.",
 									"type": "string",
-									"enum": ["off", "warning", "error"]
+									"enum": [
+										"off",
+										"warning",
+										"error"
+									]
 								},
 								"threshold": {
 									"default": 80,
@@ -661,7 +884,8 @@
 									"minimum": 0,
 									"maximum": 100
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"title": {
 							"description": "Title Check | Validate the PR title against the requirements.",
@@ -672,14 +896,19 @@
 									"default": "warning",
 									"description": "Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR until the check passes.",
 									"type": "string",
-									"enum": ["off", "warning", "error"]
+									"enum": [
+										"off",
+										"warning",
+										"error"
+									]
 								},
 								"requirements": {
 									"default": "",
 									"description": "Requirements | Describe title requirements. Example: 'Title should be concise and descriptive, ideally under 50 characters.'",
 									"type": "string"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"description": {
 							"description": "Description Check | Check that the PR description follows best practices.",
@@ -690,9 +919,14 @@
 									"default": "warning",
 									"description": "Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR until the check passes.",
 									"type": "string",
-									"enum": ["off", "warning", "error"]
+									"enum": [
+										"off",
+										"warning",
+										"error"
+									]
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"issue_assessment": {
 							"description": "Linked Issue Assessment | Assess how well the PR addresses linked issues.",
@@ -703,9 +937,14 @@
 									"default": "warning",
 									"description": "Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR until the check passes.",
 									"type": "string",
-									"enum": ["off", "warning", "error"]
+									"enum": [
+										"off",
+										"warning",
+										"error"
+									]
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"custom_checks": {
 							"default": [],
@@ -719,7 +958,11 @@
 										"default": "warning",
 										"description": "Mode | Enforcement level: `off` disables the check, `warning` posts a warning, and `error` requires resolution before merging. If the request-changes workflow is enabled, `error` can block the PR until the check passes.",
 										"type": "string",
-										"enum": ["off", "warning", "error"]
+										"enum": [
+											"off",
+											"warning",
+											"error"
+										]
 									},
 									"name": {
 										"default": "",
@@ -734,22 +977,63 @@
 										"type": "string",
 										"minLength": 1,
 										"maxLength": 10000
+									},
+									"uses_linked_issues": {
+										"description": "Uses Linked Issues | Whether this check reads requirements from linked issues. When this setting is omitted, the check uses linked issues. Set `false` only when the verdict never depends on linked issues. The check can then run without linked-issue context when the issues cannot be read. A check that uses linked issues waits until they can be read.",
+										"type": "boolean"
 									}
-								}
+								},
+								"additionalProperties": false
 							}
 						}
+					},
+					"additionalProperties": false
+				},
+				"post_merge_actions": {
+					"default": [],
+					"description": "Custom Post-merge Actions | Define custom actions to run after merging. Each action needs a unique name (≤100 chars) and a deterministic prompt (≤10,000 chars).",
+					"maxItems": 5,
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"enabled": {
+								"default": true,
+								"description": "Enabled | Run this action after a PR is merged.",
+								"type": "boolean"
+							},
+							"name": {
+								"default": "",
+								"description": "Name | Display name (max 100 characters).",
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"prompt": {
+								"default": "",
+								"description": "Prompt | Deterministic instructions describing the action to perform (max 10,000 characters).",
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 10000
+							}
+						},
+						"additionalProperties": false
 					}
 				},
 				"tools": {
 					"default": {},
-					"description": "Tools that provide additional context to code reviews.",
 					"type": "object",
 					"properties": {
 						"ast-grep": {
-							"description": "Enable ast-grep | ast-grep is a code analysis tool that helps you to find patterns in your codebase using abstract syntax trees patterns. | v0.44.0",
+							"description": "Enable ast-grep | ast-grep is a code analysis tool that helps you to find patterns in your codebase using abstract syntax trees patterns. | v0.51.3",
 							"default": {},
 							"type": "object",
 							"properties": {
+								"enabled": {
+									"default": true,
+									"description": "Enable ast-grep | ast-grep is a code analysis tool that helps you to find patterns in your codebase using abstract syntax trees patterns. | v0.51.3",
+									"type": "boolean"
+								},
 								"rule_dirs": {
 									"default": [],
 									"description": "List of rules directories.",
@@ -779,7 +1063,8 @@
 										"type": "string"
 									}
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"shellcheck": {
 							"description": "ShellCheck is a static analysis tool that finds bugs in your shell scripts.",
@@ -791,7 +1076,8 @@
 									"description": "Enable ShellCheck | ShellCheck is a static analysis tool that finds bugs in your shell. | Enable ShellCheck integration. | v0.11.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"ruff": {
 							"description": "Ruff is a Python linter and code formatter.",
@@ -800,10 +1086,15 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Ruff | Ruff is a Python linter and code formatter. |  Enable Ruff integration. | v0.15.18",
+									"description": "Enable Ruff | Ruff is a Python linter and code formatter. |  Enable Ruff integration. | v0.17.6",
 									"type": "boolean"
+								},
+								"config_file": {
+									"description": "Optional path to a Ruff configuration file relative to the repository. When set, this configuration is used for every reviewed file instead of Ruff's closest-config discovery.",
+									"type": "string"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"markdownlint": {
 							"description": "markdownlint-cli2 is a static analysis tool to enforce standards and consistency for Markdown files.",
@@ -812,10 +1103,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable markdownlint | markdownlint-cli2 is a static analysis tool to enforce standards and consistency for Markdown files. | Enable markdownlint integration. | v0.22.1",
+									"description": "Enable markdownlint | markdownlint-cli2 is a static analysis tool to enforce standards and consistency for Markdown files. | Enable markdownlint integration. | v0.24.2",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"github-checks": {
 							"description": "GitHub Checks integration configuration.",
@@ -826,15 +1118,9 @@
 									"default": true,
 									"description": "Enable GitHub Checks\n\t\t\t| Enable integration, defaults to true\n\t\t\t| Enable GitHub Checks integration.",
 									"type": "boolean"
-								},
-								"timeout_ms": {
-									"default": 90000,
-									"description": "Time in milliseconds to wait for all GitHub Checks to conclude. Default 90 seconds, max 15 minutes (900000ms).",
-									"type": "number",
-									"minimum": 0,
-									"maximum": 900000
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"languagetool": {
 							"description": "LanguageTool is a style and grammar checker for 30+ languages.",
@@ -887,9 +1173,13 @@
 									"default": "default",
 									"description": "If set to 'picky', additional rules will be activated, i.e. rules that you might only find useful when checking formal text.",
 									"type": "string",
-									"enum": ["default", "picky"]
+									"enum": [
+										"default",
+										"picky"
+									]
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"biome": {
 							"description": "Biome is a fast formatter, linter, and analyzer for web projects.",
@@ -898,10 +1188,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Biome | Biome is a fast formatter, linter, and analyzer for web projects. | Enable Biome integration. | v2.5.0",
+									"description": "Enable Biome | Biome is a fast formatter, linter, and analyzer for web projects. | Enable Biome integration. | v2.6.9",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"hadolint": {
 							"description": "Hadolint is a Dockerfile linter.",
@@ -910,10 +1201,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Hadolint | Hadolint is a Dockerfile linter. | Enable Hadolint integration. | v2.14.0",
+									"description": "Enable Hadolint | Hadolint is a Dockerfile linter. | Enable Hadolint integration. | v2.15.1",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"swiftlint": {
 							"description": "SwiftLint integration configuration object.",
@@ -922,14 +1214,15 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable SwiftLint | SwiftLint is a Swift linter. | Enable SwiftLint integration. | v0.64.0",
+									"description": "Enable SwiftLint | SwiftLint is a Swift linter. | Enable SwiftLint integration. | v0.65.1",
 									"type": "boolean"
 								},
 								"config_file": {
 									"description": "Optional path to the SwiftLint configuration file relative to the repository. This is useful when the configuration file is named differently than the default '.swiftlint.yml' or '.swiftlint.yaml'.",
 									"type": "string"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"phpstan": {
 							"description": "PHPStan is a tool to analyze PHP code.",
@@ -938,7 +1231,7 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable PHPStan | PHPStan requires [config file](https://phpstan.org/config-reference#config-file) in your repository root. Please ensure that this file contains the `paths:` parameter. | v2.2.2",
+									"description": "Enable PHPStan | PHPStan requires [config file](https://phpstan.org/config-reference#config-file) in your repository root. Please ensure that this file contains the `paths:` parameter. | v2.3.7",
 									"type": "boolean"
 								},
 								"level": {
@@ -960,7 +1253,8 @@
 										"max"
 									]
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"phpmd": {
 							"description": "PHPMD is a tool to find potential problems in PHP code.",
@@ -969,10 +1263,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable PHPMD | PHPMD is a tool to find potential problems in PHP code. | v2.15.0",
+									"description": "Enable PHPMD | PHPMD is a tool to find potential problems in PHP code. | v3.0.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"phpcs": {
 							"description": "PHP CodeSniffer is a PHP linter and coding standard checker.",
@@ -981,10 +1276,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable PHP CodeSniffer | PHP CodeSniffer is a PHP linter and coding standard checker. | v3.7.2",
+									"description": "Enable PHP CodeSniffer | PHP CodeSniffer is a PHP linter and coding standard checker. | v3.13.6",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"golangci-lint": {
 							"description": "golangci-lint is a fast linters runner for Go.",
@@ -993,14 +1289,15 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable golangci-lint | golangci-lint is a fast linters runner for Go. | Enable golangci-lint integration. | v2.12.2",
+									"description": "Enable golangci-lint | golangci-lint is a fast linters runner for Go. | Enable golangci-lint integration. | v2.15.0",
 									"type": "boolean"
 								},
 								"config_file": {
 									"description": "Optional path to the golangci-lint configuration file relative to the repository. Useful when the configuration file is named differently than the default '.golangci.yml', '.golangci.yaml', '.golangci.toml', '.golangci.json'.",
 									"type": "string"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"yamllint": {
 							"description": "YAMLlint is a linter for YAML files.",
@@ -1012,19 +1309,21 @@
 									"description": "Enable YAMLlint | YAMLlint is a linter for YAML files. | Enable YAMLlint integration. | v1.37.1",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"gitleaks": {
-							"description": "Betterleaks is a secret scanner (an improved version of Gitleaks).",
+							"description": "Betterleaks is a secret scanner.",
 							"default": {},
 							"type": "object",
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Betterleaks | Betterleaks is a secret scanner (an improved version of Gitleaks). | Enable Betterleaks integration. | v1.5.0",
+									"description": "Enable Betterleaks | Betterleaks is a secret scanner. | Enable Betterleaks integration. | v1.9.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"trufflehog": {
 							"description": "TruffleHog is a secret scanner with verification capabilities that can detect and verify secrets in code.",
@@ -1033,10 +1332,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable TruffleHog | TruffleHog is a secret scanner with verification capabilities. | Enable TruffleHog integration. | v3.95.6",
+									"description": "Enable TruffleHog | TruffleHog is a secret scanner with verification capabilities. | Enable TruffleHog integration. | v3.99.8",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"checkov": {
 							"description": "Checkov is a static code analysis tool for infrastructure-as-code files.",
@@ -1045,10 +1345,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Checkov | Checkov is a static code analysis tool for infrastructure-as-code files. | v3.3.1",
+									"description": "Enable Checkov | Checkov is a static code analysis tool for infrastructure-as-code files. | v3.4.14",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"tflint": {
 							"description": "TFLint is a Terraform linter for finding potential errors and enforcing best practices.",
@@ -1057,10 +1358,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable TFLint | TFLint is a Terraform linter for finding potential errors. | v0.63.1",
+									"description": "Enable TFLint | TFLint is a Terraform linter for finding potential errors. | v0.66.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"detekt": {
 							"description": "Detekt is a static code analysis tool for Kotlin files.",
@@ -1076,7 +1378,8 @@
 									"description": "Optional path to the detekt configuration file relative to the repository.",
 									"type": "string"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"eslint": {
 							"description": "ESLint is a static code analysis tool for JavaScript files.",
@@ -1087,8 +1390,26 @@
 									"default": true,
 									"description": "Enable ESLint | ESLint is a static code analysis tool for JavaScript files.",
 									"type": "boolean"
+								},
+								"config_file": {
+									"description": "Optional path to an ESLint configuration file relative to the repository. When set, this configuration is used for every file instead of discovering ESLint configurations recursively.",
+									"type": "string"
+								},
+								"e18e": {
+									"description": "@e18e/eslint-plugin modernization, performance, and dependency replacement checks.",
+									"default": {},
+									"type": "object",
+									"properties": {
+										"enabled": {
+											"default": true,
+											"description": "Enable @e18e/eslint-plugin | Detects dependencies with modern replacements, flags unmaintained packages, and suggests native API alternatives or lighter replacements | v0.8.1",
+											"type": "boolean"
+										}
+									},
+									"additionalProperties": false
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"flake8": {
 							"description": "Flake8 is a Python linter that wraps PyFlakes, pycodestyle and Ned Batchelder's McCabe script.",
@@ -1097,10 +1418,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Flake8 | Flake8 is a Python linter that wraps PyFlakes, pycodestyle and Ned Batchelder's McCabe script. | v7.3.0",
+									"description": "Enable Flake8 | Flake8 is a Python linter that wraps PyFlakes, pycodestyle and Ned Batchelder's McCabe script. | v7.5.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"fbinfer": {
 							"description": "Configuration for Infer to find bugs in Java and C/C++ code",
@@ -1117,7 +1439,8 @@
 									"description": "Enable Java analysis | Disabled by default because Java analysis may require compiling more than the changed files.",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"fortitudeLint": {
 							"description": "Fortitude is a Fortran linter that checks for code quality and style issues.",
@@ -1126,10 +1449,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Fortitude | Fortitude is a Fortran linter that checks for code quality and style issues | v0.9.0",
+									"description": "Enable Fortitude | Fortitude is a Fortran linter that checks for code quality and style issues | v0.10.1",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"rubocop": {
 							"description": "RuboCop is a Ruby static code analyzer (a.k.a. linter ) and code formatter.",
@@ -1138,10 +1462,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable RuboCop | RuboCop is a Ruby static code analyzer (a.k.a. linter ) and code formatter. | v1.88.0",
+									"description": "Enable RuboCop | RuboCop is a Ruby static code analyzer (a.k.a. linter ) and code formatter. | v1.93.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"buf": {
 							"description": "Buf offers linting for Protobuf files.",
@@ -1150,10 +1475,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Buf | Buf offers linting for Protobuf files. | v1.71.0",
+									"description": "Enable Buf | Buf offers linting for Protobuf files. | v1.74.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"regal": {
 							"description": "Regal is a linter and language server for Rego.",
@@ -1162,10 +1488,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Regal | Regal is a linter and language server for Rego. | v0.41.1",
+									"description": "Enable Regal | Regal is a linter and language server for Rego. | v0.43.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"actionlint": {
 							"description": "actionlint is a static checker for GitHub Actions workflow files.",
@@ -1177,7 +1504,8 @@
 									"description": "Enable actionlint | actionlint is a static checker for GitHub Actions workflow files. | v1.7.12",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"zizmor": {
 							"description": "zizmor is a static security analyzer for GitHub Actions workflow files.",
@@ -1186,10 +1514,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable zizmor | zizmor is a static security analyzer for GitHub Actions workflow files. | v1.26.1",
+									"description": "Enable zizmor | zizmor is a static security analyzer for GitHub Actions workflow files. | v1.33.1",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"pmd": {
 							"description": "PMD is an extensible multilanguage static code analyzer. It’s mainly concerned with Java.",
@@ -1198,14 +1527,16 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable PMD | PMD is an extensible multilanguage static code analyzer. It’s mainly concerned with Java. | v7.25.0",
+									"description": "Enable PMD | PMD is an extensible multilanguage static code analyzer. It’s mainly concerned with Java. | v7.29.0",
 									"type": "boolean"
 								},
 								"config_file": {
-									"description": "Optional path to the PMD configuration file relative to the repository.",
+									"description": "Deprecated. This setting has no effect. Automated reviews use the built-in PMD ruleset for the selected review profile.",
+									"deprecated": true,
 									"type": "string"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"clang": {
 							"description": "Configuration for Clang to perform static analysis on C and C++ code",
@@ -1214,10 +1545,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Clang for C/C++ static analysis and code quality checks | v14.0.6",
+									"description": "Enable Clang for C/C++ static analysis and code quality checks | v23.1.4",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"cppcheck": {
 							"description": "Cppcheck is a static code analysis tool for the C and C++ programming languages.",
@@ -1226,10 +1558,37 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Cppcheck | Cppcheck is a static code analysis tool for the C and C++ programming languages. | v2.21.0",
+									"description": "Enable Cppcheck | Cppcheck is a static code analysis tool for the C and C++ programming languages. | v2.22.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
+						},
+						"vale": {
+							"description": "Vale lints prose using the repository's checked-in style rules.",
+							"default": {},
+							"type": "object",
+							"properties": {
+								"enabled": {
+									"default": true,
+									"description": "Enable Vale | Vale checks prose against repository-defined editorial style rules. It runs only when a supported root Vale configuration is present. | v3.24.0",
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
+						},
+						"verilator": {
+							"description": "Verilator statically analyzes Verilog and SystemVerilog source files.",
+							"default": {},
+							"type": "object",
+							"properties": {
+								"enabled": {
+									"default": true,
+									"description": "Enable Verilator | Verilator lints Verilog and SystemVerilog for syntax, width, connectivity, and behavioral correctness issues. | v5.054",
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
 						},
 						"opengrep": {
 							"description": "OpenGrep is a high-performance static code analysis engine, compatible with Semgrep configurations.",
@@ -1238,10 +1597,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable OpenGrep | OpenGrep is a high-performance static code analysis engine for finding security vulnerabilities and bugs across 17+ languages. | v1.23.0",
+									"description": "Enable OpenGrep | OpenGrep is a high-performance static code analysis engine for finding security vulnerabilities and bugs across 17+ languages. | v2.1.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"semgrep": {
 							"description": "Semgrep is a static analysis tool designed to scan code for security vulnerabilities and code quality issues.",
@@ -1250,14 +1610,15 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Semgrep | Semgrep is a static analysis tool designed to scan code for security vulnerabilities and code quality issues. | Enable Semgrep integration. | v1.167.0",
+									"description": "Enable Semgrep | Semgrep is a static analysis tool designed to scan code for security vulnerabilities and code quality issues. | Enable Semgrep integration. | v1.187.0",
 									"type": "boolean"
 								},
 								"config_file": {
 									"description": "Optional path to the Semgrep configuration file relative to the repository.",
 									"type": "string"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"circleci": {
 							"description": "CircleCI tool is a static checker for CircleCI config files.",
@@ -1266,10 +1627,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable CircleCI | CircleCI tool is a static checker for CircleCI config files. | v0.1.38646",
+									"description": "Enable CircleCI | CircleCI tool is a static checker for CircleCI config files. | v1.9.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"clippy": {
 							"description": "Clippy is a collection of lints to catch common mistakes and improve your Rust code.",
@@ -1281,7 +1643,8 @@
 									"description": "Enable Clippy | Clippy is a collection of lints to catch common mistakes and improve your Rust code. | Enable Clippy integration.",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"sqlfluff": {
 							"description": "SQLFluff is an open source, dialect-flexible and configurable SQL linter.",
@@ -1290,14 +1653,28 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable SQLFluff | SQLFluff is an open source, dialect-flexible and configurable SQL linter. | v4.2.2",
+									"description": "Enable SQLFluff | SQLFluff is an open source, dialect-flexible and configurable SQL linter. | v4.5.0",
 									"type": "boolean"
 								},
 								"config_file": {
 									"description": "Optional path to the SQLFluff configuration file relative to the repository. Use this when the config file is not named one of SQLFluff's default filenames.",
 									"type": "string"
 								}
-							}
+							},
+							"additionalProperties": false
+						},
+						"squawk": {
+							"description": "Configuration for Squawk to lint Postgres migrations and SQL for safe schema changes",
+							"default": {},
+							"type": "object",
+							"properties": {
+								"enabled": {
+									"default": true,
+									"description": "Enable Squawk for Postgres migration linting | Detects unsafe schema changes that can cause downtime or blocking locks | v2.74.0",
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
 						},
 						"trivy": {
 							"description": "Trivy is a comprehensive security scanner that detects misconfigurations and secrets in Infrastructure as Code files",
@@ -1306,10 +1683,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Trivy for security scanning of IaC files (Terraform, Kubernetes, Docker, etc.) | v0.69.3",
+									"description": "Enable Trivy for security scanning of IaC files (Terraform, Kubernetes, Docker, etc.) | v0.76.2",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"prismaLint": {
 							"description": "Configuration for Prisma Schema linting to ensure schema file quality",
@@ -1321,7 +1699,8 @@
 									"description": "Enable Prisma Schema linting | Prisma Schema linting helps maintain consistent and error-free schema files | v0.13.1",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"pylint": {
 							"description": "Pylint is a Python static code analysis tool.",
@@ -1330,10 +1709,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Pylint | Pylint is a Python static code analysis tool. | v4.0.6",
+									"description": "Enable Pylint | Pylint is a Python static code analysis tool. | v4.1.5",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"oxc": {
 							"description": "Oxlint is a JavaScript/TypeScript linter for OXC written in Rust.",
@@ -1342,10 +1722,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Oxlint | Oxlint is a JavaScript/TypeScript linter for OXC written in Rust. | v1.70.0",
+									"description": "Enable Oxlint | Oxlint is a JavaScript/TypeScript linter for OXC written in Rust. | v1.89.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"shopifyThemeCheck": {
 							"description": "Configuration for Shopify Theme Check to ensure theme quality and best practices",
@@ -1354,10 +1735,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Shopify Theme Check | A linter for Shopify themes that helps you follow Shopify theme & Liquid best practices | cli 4.1.0 | theme 3.58.2",
+									"description": "Enable Shopify Theme Check | A linter for Shopify themes that helps you follow Shopify theme & Liquid best practices | cli 5.1.0 | theme 3.58.2",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"luacheck": {
 							"description": "Configuration for Lua code linting to ensure code quality",
@@ -1369,19 +1751,21 @@
 									"description": "Enable Lua code linting | Luacheck helps maintain consistent and error-free Lua code | v1.2.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"brakeman": {
-							"description": "Brakeman is a static analysis security vulnerability scanner for Ruby on Rails applications. | v8.0.5",
+							"description": "Brakeman is a static analysis security vulnerability scanner for Ruby on Rails applications. | v8.1.1",
 							"default": {},
 							"type": "object",
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Brakeman | Brakeman is a static analysis security vulnerability scanner for Ruby on Rails applications. | v8.0.5",
+									"description": "Enable Brakeman | Brakeman is a static analysis security vulnerability scanner for Ruby on Rails applications. | v8.1.1",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"dotenvLint": {
 							"description": "dotenv-linter is a tool for checking and fixing .env files for problems and best practices",
@@ -1393,7 +1777,8 @@
 									"description": "Enable dotenv-linter | dotenv-linter is a tool for checking and fixing .env files for problems and best practices | v4.0.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"htmlhint": {
 							"default": {},
@@ -1414,7 +1799,7 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Stylelint | Stylelint is a linter for stylesheets (CSS, SCSS, Sass, Less, SugarSS, Stylus) that helps avoid errors and enforce conventions. | Enable Stylelint integration. | v17.13.0",
+									"description": "Enable Stylelint | Stylelint is a linter for stylesheets (CSS, SCSS, Sass, Less, SugarSS, Stylus) that helps avoid errors and enforce conventions. | Enable Stylelint integration. | v17.14.0",
 									"type": "boolean"
 								}
 							},
@@ -1431,7 +1816,8 @@
 									"description": "Enable checkmake | checkmake is a linter for Makefiles. | v0.3.2",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"osvScanner": {
 							"description": "OSV Scanner is a tool for vulnerability package scanning.",
@@ -1440,10 +1826,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable OSV Scanner | OSV Scanner is a tool for vulnerability package scanning | v2.4.0",
+									"description": "Enable OSV Scanner | OSV Scanner is a tool for vulnerability package scanning | v2.7.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"oasdiff": {
 							"description": "oasdiff detects breaking changes between OpenAPI specifications.",
@@ -1452,10 +1839,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable oasdiff | oasdiff detects breaking changes between OpenAPI specifications. | v1.20.0",
+									"description": "Enable oasdiff | oasdiff detects breaking changes between OpenAPI specifications. | v1.34.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"reactDoctor": {
 							"description": "React Doctor scans React codebases for security, performance, correctness, and accessibility issues.",
@@ -1464,22 +1852,24 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable React Doctor | React Doctor scans React codebases for security, performance, correctness, and accessibility issues. | v0.5.8",
+									"description": "Enable React Doctor | React Doctor scans React codebases for security, performance, correctness, and accessibility issues. | v0.9.23",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"presidio": {
-							"description": "Microsoft Presidio Analyzer 2.2.362 detects sensitive identifiers (including payment cards, US SSN, cryptocurrency wallets, and phone numbers) in changed files. Tune entities, thresholds, and languages in repository Presidio configuration (for example .presidiocli or AnalyzerEngineProvider YAML); the built-in scan uses fixed defaults and is skipped when that configuration is present.",
+							"description": "Microsoft Presidio Analyzer 2.2.366 detects sensitive identifiers (including payment cards, US SSN, cryptocurrency wallets, and phone numbers) in changed files. Tune entities, thresholds, and languages in repository Presidio configuration (for example .presidiocli or AnalyzerEngineProvider YAML); the built-in scan uses fixed defaults and is skipped when that configuration is present.",
 							"default": {},
 							"type": "object",
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Microsoft Presidio Analyzer for high-signal PII in changed files | v2.2.362",
+									"description": "Enable Microsoft Presidio Analyzer for high-signal PII in changed files | v2.2.366",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"blinter": {
 							"description": "Blinter is a linter for Windows batch files that provides comprehensive static analysis to identify syntax errors, security vulnerabilities, performance issues, and style problems.",
@@ -1488,10 +1878,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable Blinter | Blinter is a linter for Windows batch files that provides comprehensive static analysis to identify syntax errors, security vulnerabilities, performance issues, and style problems. | v1.0.112",
+									"description": "Enable Blinter | Blinter is a linter for Windows batch files that provides comprehensive static analysis to identify syntax errors, security vulnerabilities, performance issues, and style problems. | v1.1.74",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"smartyLint": {
 							"description": "smarty-lint is a linter for Smarty 3 template files that checks for common issues such as incorrect operator usage, naming conventions, empty blocks, and unquoted strings.",
@@ -1503,7 +1894,8 @@
 									"description": "Enable smarty-lint | smarty-lint is a linter for Smarty 3 template files that checks for common issues such as incorrect operator usage, naming conventions, empty blocks, and unquoted strings. | v0.3.3",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"emberTemplateLint": {
 							"description": "ember-template-lint is a linter for Handlebars template files that checks for common issues such as accessibility violations, deprecated patterns, and template anti-patterns.",
@@ -1512,10 +1904,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable ember-template-lint | ember-template-lint is a linter for Handlebars template files that checks for common issues such as accessibility violations, deprecated patterns, and template anti-patterns. | v7.9.3",
+									"description": "Enable ember-template-lint | ember-template-lint is a linter for Handlebars template files that checks for common issues such as accessibility violations, deprecated patterns, and template anti-patterns. | v7.9.4",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"skillspector": {
 							"description": "SkillSpector is a security scanner for AI agent skills that detects vulnerabilities, malicious patterns, and security risks",
@@ -1524,10 +1917,11 @@
 							"properties": {
 								"enabled": {
 									"default": true,
-									"description": "Enable SkillSpector | SkillSpector is a security scanner for AI agent skills. It detects vulnerabilities, malicious patterns, and security risks in SKILL.md manifests and MCP configurations. | v2.2.3",
+									"description": "Enable SkillSpector | SkillSpector is a security scanner for AI agent skills. It detects vulnerabilities, malicious patterns, and security risks in SKILL.md manifests and MCP configurations. | v2.13.7",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"psscriptanalyzer": {
 							"description": "PSScriptAnalyzer is a static code checker for PowerShell scripts and modules.",
@@ -1539,11 +1933,16 @@
 									"description": "Enable PSScriptAnalyzer | PSScriptAnalyzer is a static code checker for PowerShell scripts and modules. | v1.25.0",
 									"type": "boolean"
 								}
-							}
+							},
+							"additionalProperties": false
 						}
-					}
+					},
+					"additionalProperties": false,
+					"description": "Tools that provide additional context to code reviews."
 				}
-			}
+			},
+			"additionalProperties": false,
+			"description": "Settings related to reviews."
 		},
 		"chat": {
 			"default": {},
@@ -1576,9 +1975,20 @@
 									"default": "auto",
 									"description": "Jira | Allow creating Jira issues from chat. 'auto' disables the integration for public repositories.",
 									"type": "string",
-									"enum": ["auto", "enabled", "disabled"]
+									"enum": [
+										"auto",
+										"enabled",
+										"disabled"
+									]
+								},
+								"issue_template": {
+									"default": "",
+									"description": "Jira Issue Template | Structure to use for the description of Jira issues created from chat. Provide the headings your team expects, one per line, for example '## Goal', '## Description', '## Acceptance Criteria'. Leave empty to let CodeRabbit choose the structure.",
+									"type": "string",
+									"maxLength": 3000
 								}
-							}
+							},
+							"additionalProperties": false
 						},
 						"linear": {
 							"default": {},
@@ -1588,13 +1998,20 @@
 									"default": "auto",
 									"description": "Linear | Allow creating Linear issues from chat. 'auto' disables the integration for public repositories.",
 									"type": "string",
-									"enum": ["auto", "enabled", "disabled"]
+									"enum": [
+										"auto",
+										"enabled",
+										"disabled"
+									]
 								}
-							}
+							},
+							"additionalProperties": false
 						}
-					}
+					},
+					"additionalProperties": false
 				}
-			}
+			},
+			"additionalProperties": false
 		},
 		"knowledge_base": {
 			"default": {},
@@ -1602,7 +2019,8 @@
 			"properties": {
 				"opt_out": {
 					"default": false,
-					"description": "Opt Out | Disable knowledge base features that require data retention. Opting out removes any existing stored knowledge base data.",
+					"description": "Opt out | Deprecated. You can only keep or remove an existing opt-out in the dashboard or API. Where Git restrictions are active, repository and central YAML or TypeScript can only keep an opt-out recorded for this repository in its organization before the cutoff. If CodeRabbit confirms that an explicit `opt_out: false` from Git takes effect on your default branch, you cannot opt out again through Git. When you remove the key, you keep your eligibility unless an explicit `false` from another Git configuration takes effect. Opting out disables knowledge base features that require data retention, including saving and using Learnings. On CodeRabbit Cloud for GitHub, an effective opt-out from Git permanently erases stored Learnings after the next merge to the default branch. Global overrides can erase Learnings across an organization.",
+					"deprecated": true,
 					"type": "boolean"
 				},
 				"web_search": {
@@ -1614,7 +2032,8 @@
 							"description": "Web Search | Use web search to gather additional context.",
 							"type": "boolean"
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"code_guidelines": {
 					"description": "Use your coding guideline documents (see File Patterns) as review criteria.",
@@ -1628,7 +2047,7 @@
 						},
 						"filePatterns": {
 							"default": [],
-							"description": "File Patterns | Patterns for your coding guideline documents. CodeRabbit scans these files to learn your standards and apply them during reviews. Multiple files supported; file names are case-sensitive. Defaults include: (**/.cursorrules, .github/copilot-instructions.md, **/CLAUDE.md, **/GEMINI.md, **/.cursor/rules/*, **/.windsurfrules, **/.clinerules/*, **/.rules/*, **/AGENT.md, **/AGENTS.md, **/REVIEW.md).",
+							"description": "File Patterns | Patterns for your coding guideline documents. CodeRabbit scans these files to learn your standards and apply them during reviews. Multiple files supported; file names are case-sensitive. An entry may also reference another repository the CodeRabbit installation can read, as repo:path or owner/repo:path (e.g. engineering-standards:frontend/react.md, globs supported); such files are read at that repository's default branch. A bare repo name uses the reviewed repository's owner. On GitHub.com, owner/repo:path may reference another organization when the CodeRabbit App is installed there with access to the source repository. Every cross-organization source requires author and review-actor read access under the existing identity rules, even when named by trusted target configuration. Other providers require the same organization. Defaults include: (**/.cursorrules, .github/copilot-instructions.md, .github/instructions/**/*.instructions.md, **/CLAUDE.md, **/.claude/rules/**/*.md, **/.agents/rules/**/*.md, **/GEMINI.md, .gemini/styleguide.md, **/.cursor/rules/*, **/.cursor/BUGBOT.md, **/.windsurfrules, **/.clinerules/*, **/.rules/*, **/AGENT.md, **/AGENTS.md, **/REVIEW.md, **/.greptile/rules.md).",
 							"type": "array",
 							"items": {
 								"anyOf": [
@@ -1647,12 +2066,17 @@
 												"description": "Apply To | Comma-separated glob patterns for files these guidelines applies to (e.g., `**/*.ts`). Multiple patterns supported. File names are case-sensitive."
 											}
 										},
-										"required": ["files", "applyTo"]
+										"required": [
+											"files",
+											"applyTo"
+										],
+										"additionalProperties": false
 									}
 								]
 							}
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"learnings": {
 					"default": {},
@@ -1662,7 +2086,11 @@
 							"default": "auto",
 							"description": "Learnings | Choose scope: 'local' (repo), 'global' (org), or 'auto' (local for public repos, global for private repos).",
 							"type": "string",
-							"enum": ["local", "global", "auto"]
+							"enum": [
+								"local",
+								"global",
+								"auto"
+							]
 						},
 						"approval_delay": {
 							"default": 0,
@@ -1671,7 +2099,8 @@
 							"minimum": 0,
 							"maximum": 30
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"issues": {
 					"default": {},
@@ -1681,9 +2110,14 @@
 							"default": "auto",
 							"description": "Issues | Choose scope for GitHub/GitLab issues: 'local' (repo), 'global' (org), or 'auto' (local for public repos, global for private repos).",
 							"type": "string",
-							"enum": ["local", "global", "auto"]
+							"enum": [
+								"local",
+								"global",
+								"auto"
+							]
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"jira": {
 					"default": {},
@@ -1693,7 +2127,11 @@
 							"default": "auto",
 							"description": "Jira | Use Jira as a knowledge source. 'auto' disables the integration for public repositories.",
 							"type": "string",
-							"enum": ["auto", "enabled", "disabled"]
+							"enum": [
+								"auto",
+								"enabled",
+								"disabled"
+							]
 						},
 						"project_keys": {
 							"default": [],
@@ -1702,8 +2140,17 @@
 							"items": {
 								"type": "string"
 							}
+						},
+						"excluded_project_keys": {
+							"default": [],
+							"description": "Jira Excluded Project Keys | Never use these Jira projects as CodeRabbit context, regardless of repository allowlists. Managed at the workspace level as a security policy; exclusions always take precedence over any allowlist.",
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"linear": {
 					"default": {},
@@ -1713,7 +2160,11 @@
 							"default": "auto",
 							"description": "Linear | Use Linear as a knowledge source. 'auto' disables the integration for public repositories.",
 							"type": "string",
-							"enum": ["auto", "enabled", "disabled"]
+							"enum": [
+								"auto",
+								"enabled",
+								"disabled"
+							]
 						},
 						"team_keys": {
 							"default": [],
@@ -1723,7 +2174,8 @@
 								"type": "string"
 							}
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"pull_requests": {
 					"default": {},
@@ -1733,9 +2185,14 @@
 							"default": "auto",
 							"description": "PRs | Choose scope: 'local' (repo), 'global' (org), or 'auto' (local for public repos, global for private repos).",
 							"type": "string",
-							"enum": ["local", "global", "auto"]
+							"enum": [
+								"local",
+								"global",
+								"auto"
+							]
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"mcp": {
 					"default": {},
@@ -1745,7 +2202,11 @@
 							"default": "auto",
 							"description": "MCP | Use MCP servers as a knowledge source. 'auto' disables the integration for public repositories.",
 							"type": "string",
-							"enum": ["auto", "enabled", "disabled"]
+							"enum": [
+								"auto",
+								"enabled",
+								"disabled"
+							]
 						},
 						"disabled_servers": {
 							"description": "Disabled MCP Servers | Specify MCP server labels to disable (case-insensitive). These servers will be excluded from reviews and knowledge base queries.",
@@ -1757,23 +2218,33 @@
 					},
 					"additionalProperties": false
 				},
+				"automatic_linking_mode": {
+					"default": "disabled",
+					"description": "Automatic Linking Mode | For Auto, private repositories may automatically link to public or private repositories, while public repositories may automatically link only to public repositories. Enabled uses context from any eligible repository in the organization, whether public or private. Disabled creates no automatic repository links. Manual repository links configured below are unaffected.",
+					"type": "string",
+					"enum": [
+						"auto",
+						"enabled",
+						"disabled"
+					]
+				},
 				"automatic_repository_linking": {
 					"default": false,
-					"description": "Automatic Repository Linking | When enabled, CodeRabbit automatically detects and links related repositories in your organization to identify breaking changes and downstream impact during PR reviews.",
+					"description": "Automatic Repository Linking | Deprecated. This setting has no effect. Use `knowledge_base.automatic_linking_mode` instead.",
+					"deprecated": true,
 					"type": "boolean"
 				},
 				"linked_repositories": {
 					"default": [],
 					"description": "Linked Repositories | Repositories that CodeRabbit should consider when reviewing PRs in this repo. Use this to surface cross-repo dependencies and catch breaking changes across related codebases.",
-					"maxItems": 20,
 					"type": "array",
 					"items": {
 						"type": "object",
 						"properties": {
 							"repository": {
 								"type": "string",
-								"pattern": "^[a-zA-Z0-9][\\w\\-.]*(?:\\/[a-zA-Z0-9][\\w\\-.]*)+$",
-								"description": "Repository name in owner/repo format (e.g., GitHub: myorg/backend-api, Azure DevOps: MyProject/backend-api, GitLab: group/subgroup/repo, Bitbucket: workspace/repo)"
+								"pattern": "^[a-zA-Z0-9](?:[\\w .-]*[\\w.-])?(?:\\/(?:[a-zA-Z0-9](?:[\\w .-]*[\\w.-])?|\\.[a-zA-Z0-9](?:[\\w .-]*[\\w.-])?))+$",
+								"description": "Repository name in owner/repo format (e.g., GitHub: myorg/backend-api, Azure DevOps: My Project/backend-api, GitLab: group/subgroup/repo, Bitbucket: workspace/repo)"
 							},
 							"instructions": {
 								"default": "",
@@ -1782,26 +2253,31 @@
 								"maxLength": 2000
 							}
 						},
-						"required": ["repository"],
+						"required": [
+							"repository"
+						],
 						"additionalProperties": false
 					}
 				}
-			}
+			},
+			"additionalProperties": false
 		},
 		"code_generation": {
 			"default": {},
 			"type": "object",
 			"properties": {
 				"docstrings": {
+					"description": "Docstring Generation | Deprecated. This setting has no effect: docstring generation has been retired.",
+					"deprecated": true,
+					"x-undocumented": true,
 					"default": {
 						"path_instructions": []
 					},
-					"description": "Docstring Generation | Settings for generating docstrings.",
 					"type": "object",
 					"properties": {
 						"language": {
 							"default": "en-US",
-							"description": "Language for generated docstrings (ISO language code).",
+							"description": "Deprecated. This setting has no effect: docstring generation has been retired.",
 							"type": "string",
 							"enum": [
 								"de",
@@ -1877,6 +2353,7 @@
 								"uk",
 								"zh-CN",
 								"zh",
+								"zh-TW",
 								"crh-UA",
 								"crh",
 								"cs-CZ",
@@ -1976,8 +2453,9 @@
 								"Turkish",
 								"Ukrainian",
 								"Ukrainian",
-								"Chinese",
-								"Chinese",
+								"Simplified Chinese",
+								"Simplified Chinese",
+								"Traditional Chinese",
 								"Crimean Tatar",
 								"Crimean Tatar",
 								"Czech",
@@ -2008,7 +2486,7 @@
 						},
 						"path_instructions": {
 							"default": [],
-							"description": "Path Instructions | Add path-specific guidelines for docstring generation.",
+							"description": "Path Instructions | Deprecated. This setting has no effect: docstring generation has been retired.",
 							"type": "array",
 							"items": {
 								"type": "object",
@@ -2020,13 +2498,18 @@
 									"instructions": {
 										"type": "string",
 										"maxLength": 20000,
-										"description": "Additional docstring-generation guidelines for matching paths."
+										"description": "Deprecated. This setting has no effect: docstring generation has been retired."
 									}
 								},
-								"required": ["path", "instructions"]
+								"required": [
+									"path",
+									"instructions"
+								],
+								"additionalProperties": false
 							}
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"unit_tests": {
 					"default": {
@@ -2052,12 +2535,18 @@
 										"description": "Additional unit-test-generation guidelines for matching paths."
 									}
 								},
-								"required": ["path", "instructions"]
+								"required": [
+									"path",
+									"instructions"
+								],
+								"additionalProperties": false
 							}
 						}
-					}
+					},
+					"additionalProperties": false
 				}
-			}
+			},
+			"additionalProperties": false
 		},
 		"issue_enrichment": {
 			"default": {},
@@ -2073,7 +2562,8 @@
 							"description": "Automatic Issue Enrichment | Analyze and enrich issues with additional context (related code, potential solutions, complexity assessment).",
 							"type": "boolean"
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"planning": {
 					"description": "Settings for issue planning.",
@@ -2102,9 +2592,11 @@
 										"type": "string"
 									}
 								}
-							}
+							},
+							"additionalProperties": false
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"labeling": {
 					"description": "Settings for issue labeling.",
@@ -2128,7 +2620,11 @@
 										"description": "Instructions for the label. Example: New feature or request."
 									}
 								},
-								"required": ["label", "instructions"]
+								"required": [
+									"label",
+									"instructions"
+								],
+								"additionalProperties": false
 							}
 						},
 						"auto_apply_labels": {
@@ -2136,9 +2632,11 @@
 							"description": "Automatically apply suggested labels to the issue. When enabled without labeling instructions, labels are auto-suggested based on similar issues.",
 							"type": "boolean"
 						}
-					}
+					},
+					"additionalProperties": false
 				}
-			}
+			},
+			"additionalProperties": false
 		}
 	},
 	"additionalProperties": false
