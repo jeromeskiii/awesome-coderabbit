@@ -12,7 +12,7 @@ reviews:
   path_filters:
     - "!**/.xml"
   path_instructions:
-    - path: "**.ts"
+    - path: "**/*.ts"
       instructions: "Review the TypeScript code for conformity with the Google TypeScript style guide, highlighting any deviations."
   auto_review:
     enabled: true
