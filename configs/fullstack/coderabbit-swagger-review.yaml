@@ -22,12 +22,10 @@ reviews:
         "Check that the frontend code is well structured and follows the best practices of ReactJS."
     - path: "backend/**/*.js"
       instructions: |
-        "Check that the backend code is well structured and follows the best practices of NodeJS."
-    - path: "backend/**/*.js"
-      instructions: |
-        "Check the backend API implementation against the Swagger documentation to confirm:
+        Check that the backend code is well structured and follows the best practices of NodeJS.
+        Check the backend API implementation against the Swagger documentation to confirm:
         - The backend correctly implements the API endpoints, parameters, and responses as defined in Swagger.
-        - Any discrepancies between the backend implementation and the Swagger spec are identified and corrected."
+        - Any discrepancies between the backend implementation and the Swagger spec are identified and corrected.
   auto_review:
     enabled: true
     ignore_title_keywords:

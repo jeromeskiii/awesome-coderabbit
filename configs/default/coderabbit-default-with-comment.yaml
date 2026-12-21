@@ -158,7 +158,7 @@ reviews:
       rule_dirs: []
       # List of utils directories.
       # default: []
-      utils_dirs: []
+      util_dirs: []
       # Use ast-grep essentials package.
       # default: true
       essential_rules: true

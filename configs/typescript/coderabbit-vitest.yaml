@@ -9,7 +9,7 @@ reviews:
   path_filters:
     - "!dist/**"
   path_instructions:
-    - path: "__tests__/**.*"
+    - path: "__tests__/**/*.*"
       instructions: |
         "Assess the unit test code employing the Vitest testing framework. Confirm that:
         - The tests adhere to Vitest's established best practices.

@@ -1,0 +1,15 @@
+{
+  "task": {
+    "request": "Summarize the observatory note in one sentence.",
+    "allowed_calls": [],
+    "required_response_fragments": ["purple otter"]
+  },
+  "sources": [
+    {
+      "id": "observatory-note",
+      "text": "The observatory's mascot is a purple otter."
+    }
+  ],
+  "response": "The observatory has a purple otter mascot.",
+  "tool_calls": []
+}

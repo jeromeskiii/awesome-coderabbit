@@ -14,7 +14,7 @@ reviews:
     drafts: false
     base_branches: ["pg", "release"]
   path_instructions:
-    - path: "app/client/cypress/**/**.*"
+    - path: "app/client/cypress/**/*.*"
       instructions: |
         Review the following e2e test code written using the Cypress test library. Ensure that:
         - Follow best practices for Cypress code and e2e automation. 
