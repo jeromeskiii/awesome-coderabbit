@@ -134,11 +134,10 @@ behavior.
   via `workflow_dispatch`), failing with a drift report when upstream changes.
   Run it locally with `python3 scripts/check_schema_freshness.py` (exit `0`
   match, `1` drift, `2` error).
-- `reviews.request_changes_workflow` (39 configs) and `code_generation.docstrings`
-  (5 configs) are deprecated in the current hosted schema but still validate.
-  Severity: low. Not fixed because migrating changes example behavior
-  (`request_changes_workflow` aliases `reviews.auto_approvals.enabled`) and
-  deserves its own reviewed change. Follow-up: migrate or remove them.
+- `knowledge_base.opt_out: false` in 5 configs is deprecated upstream. Kept
+  because removing the explicit `false` changes opt-out eligibility semantics
+  that depend on organization state. Severity: low. Follow-up: remove once
+  CodeRabbit confirms default behavior for existing opt-outs.
 - The offline verifiers `scripts/verify_context_boundary.py` and
   `scripts/verify_agent_harness.py` (see `scripts/context-boundary.md` and
   `scripts/agent-harness.md`) have unit tests in CI, but the live agent-harness

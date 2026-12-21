@@ -3,7 +3,8 @@ language: 'en-US'
 early_access: true
 tone_instructions: "Provide clear, objective, and detailed feedback with a professional and constructive tone, focusing on actionable suggestions for improvement."
 reviews:
-  request_changes_workflow: true
+  auto_approvals:
+    enabled: true
   high_level_summary: true
   poem: false
   review_status: true

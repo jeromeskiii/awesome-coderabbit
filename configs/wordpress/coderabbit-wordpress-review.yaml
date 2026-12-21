@@ -3,7 +3,8 @@ language: "en"
 chat:
   auto_reply: true
 reviews:
-  request_changes_workflow: true
+  auto_approvals:
+    enabled: true
   high_level_summary: true
   poem: false
   review_status: true

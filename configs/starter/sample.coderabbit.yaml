@@ -5,7 +5,8 @@ inheritance: true
 
 reviews:
   profile: chill
-  request_changes_workflow: false
+  auto_approvals:
+    enabled: false
   disable_cache: true
   collapse_walkthrough: true
   changed_files_summary: false
@@ -33,8 +34,6 @@ reviews:
   auto_review:
     auto_incremental_review: true
   finishing_touches:
-    docstrings:
-      enabled: false
     unit_tests:
       enabled: false
 

@@ -3,7 +3,8 @@ language: "ja"
 early_access: false
 reviews:
   profile: "assertive"
-  request_changes_workflow: false
+  auto_approvals:
+    enabled: false
   high_level_summary: true
   poem: false
   review_status: true

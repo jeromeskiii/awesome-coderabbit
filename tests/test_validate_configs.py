@@ -72,6 +72,30 @@ class ConfigValidationTests(unittest.TestCase):
         self.assertIn("dup.yaml", errors[0])
         self.assertIn("duplicate YAML key 'language'", errors[0])
 
+    def test_published_configs_avoid_deprecated_settings(self):
+        deprecated = []
+        for path in sorted((ROOT / "configs").glob("**/*.yaml")):
+            relative = path.relative_to(ROOT)
+            config = MODULE.yaml.load(
+                path.read_text(encoding="utf-8"), Loader=MODULE.UniqueKeyLoader
+            )
+            if not isinstance(config, dict):
+                continue
+            reviews = config.get("reviews")
+            if isinstance(reviews, dict):
+                if "request_changes_workflow" in reviews:
+                    deprecated.append(f"{relative}: reviews.request_changes_workflow")
+                if "allow_author_approval" in reviews:
+                    deprecated.append(f"{relative}: reviews.allow_author_approval")
+                for section in ("finishing_touches", "pre_merge_checks"):
+                    value = reviews.get(section)
+                    if isinstance(value, dict) and "docstrings" in value:
+                        deprecated.append(f"{relative}: reviews.{section}.docstrings")
+            code_generation = config.get("code_generation")
+            if isinstance(code_generation, dict) and "docstrings" in code_generation:
+                deprecated.append(f"{relative}: code_generation.docstrings")
+        self.assertEqual(deprecated, [])
+
     def test_yaml_merge_keys_are_still_supported(self):
         loaded = MODULE.yaml.load(
             "defaults: &defaults\n  enabled: true\nreviews:\n  <<: *defaults\n",

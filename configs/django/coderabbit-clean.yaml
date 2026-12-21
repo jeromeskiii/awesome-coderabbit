@@ -3,7 +3,8 @@ language: "en-US"
 early_access: false
 reviews:
   profile: "chill"
-  request_changes_workflow: false
+  auto_approvals:
+    enabled: false
   high_level_summary: true
   poem: true
   review_status: true

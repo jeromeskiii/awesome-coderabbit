@@ -5,7 +5,8 @@ tone_instructions: |
   Be casual, friendly, and egoless, using approachable, clear, and conversational language that feels warm and engaging.
   Keep the writing light, concise, and positive, as if speaking to a peer.
 reviews:
-  request_changes_workflow: true
+  auto_approvals:
+    enabled: true
   high_level_summary: true
   poem: false
   review_status: true
